@@ -6,6 +6,8 @@
 letters, press <kbd>Enter</kbd>, and the repository opens in your editor with your
 shell already inside its folder. A friendly bloodhound does the tracking.
 
+**[Website and live demo](https://c-jean.github.io/sniff-launcher/)**
+
 <p align="center">
   <img src="docs/images/hero.png" alt="sniff in full screen, listing repositories with their branch, folder and last activity" width="890">
 </p>
@@ -173,6 +175,8 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 ```
+
+The landing page lives in [`website/`](website), with its own instructions.
 
 ## License
 

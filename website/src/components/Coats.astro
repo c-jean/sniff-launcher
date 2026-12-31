@@ -1,0 +1,66 @@
+---
+// The four themes, shown the way the hero shows the app: one window and a dock under it.
+import { repositories } from '../lib/repositories';
+import Hound from './Hound.astro';
+
+const coats = [
+	['bloodhound', '#e7b45a', 'The default. Warm tan on any dark terminal.'],
+	['midnight', '#8bb4f0', 'Cool blue, for long evenings.'],
+	['moss', '#a9cc7a', 'Quiet green, easy on the eyes.'],
+	['daylight', '#ffd08a', 'Dark leather, made for light terminals.'],
+];
+---
+
+<section class="wrap" id="themes">
+	<h2>Four coats.</h2>
+	<p class="lead">Pick a theme. The demo and this page change with it.</p>
+	<div class="frame" data-rise>
+		<div class="stage" data-coat="bloodhound">
+			<div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>sniff</span></div>
+			<div class="screen">
+				<div class="speaker">
+					<Hound />
+					<div>
+						<b>sniff:</b>
+						<p>Woof! How do I look?</p>
+					</div>
+				</div>
+				<ul class="preview" aria-hidden="true">
+					{repositories.slice(0, 4).map(({ name, branch, folder, when }, index) => (
+						<li class:list={['row', { selected: index === 0 }]}>
+							<span>{name}</span><span class="branch">{branch}</span><span class="folder">{folder}</span><span class="when">{when}</span>
+						</li>
+					))}
+				</ul>
+			</div>
+		</div>
+		<div class="dock" role="group" aria-label="Theme">
+			{coats.map(([name, color], index) => (
+				<button type="button" data-pick={name} aria-pressed={index === 0 ? 'true' : 'false'}>
+					<span class="swatch" style={`background: ${color}`}></span>
+					{name}
+				</button>
+			))}
+		</div>
+	</div>
+	<div class="captions" aria-live="polite">
+		{coats.map(([name, , text], index) => (
+			<p data-coat-caption={name} hidden={index > 0}><b>sniff theme {name}</b><br />{text}</p>
+		))}
+	</div>
+</section>
+
+<script>
+	// The demo's script repaints; this one only changes the sentence below.
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
+		button.addEventListener('click', () => {
+			for (const caption of document.querySelectorAll<HTMLElement>('[data-coat-caption]')) caption.hidden = caption.dataset.coatCaption !== button.dataset.pick;
+		});
+	}
+</script>
+
+<style>
+	.stage ul.preview { height: auto; margin: 0; }
+	.stage .preview li { cursor: auto; }
+	.swatch { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); }
+</style>

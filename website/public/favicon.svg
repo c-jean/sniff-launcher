@@ -1,0 +1,20 @@
+<!-- The app's mascot exactly as the terminal draws it: nine columns by five rows. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<style>
+		.art { fill: none; stroke: #e7b45a; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+		/* In a tab there are few pixels: heavier strokes, and the wrinkles become a plain line. */
+		@media (max-width: 40px) { .art { stroke-width: 4; } .wrinkles { display: none; } .plain { display: inline; } }
+	</style>
+	<rect width="64" height="64" rx="12" fill="#1c1e25"/>
+	<g class="art">
+		<!-- Top of the head, with its wrinkles -->
+		<path d="M14 15v-2q0-4 4-4h5M41 9h5q4 0 4 4v2"/>
+		<path class="wrinkles" d="M23 8q2.250-2.500 4.500 0t4.500 0t4.500 0t4.500 0M23 12q2.250-2.500 4.500 0t4.500 0t4.500 0t4.500 0"/>
+		<path class="plain" display="none" d="M23 9h18"/>
+		<!-- Ears -->
+		<path d="M14 15v37q0 4-3 4t-3-4V25q0-4 4-4h2M50 15v37q0 4 3 4t3-4V25q0-4-4-4h-2"/>
+		<!-- Eyes and muzzle -->
+		<path d="M23 22q3-5 6 0M35 22q3-5 6 0M20 37v3q0 4 4 4h4q4 5 8 0h4q4 0 4-4v-3"/>
+	</g>
+	<path d="M27 29h10l-5 7z" fill="#e7b45a" stroke="#e7b45a" stroke-width="2" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,86 @@
+---
+import hero from '../assets/hero.png';
+import '../styles/global.css';
+
+interface Props {
+	/** Pages that are not the landing page must not be indexed. */
+	hidden?: boolean;
+}
+const { hidden = false } = Astro.props;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const title = 'sniff: find your local Git repositories from the terminal';
+const description = 'Find any local Git repository from your terminal and jump into it. A small, fast, open source launcher written in Rust.';
+const url = new URL(`${base}/`, Astro.site);
+const preview = new URL(hero.src, Astro.site);
+const project = {
+	'@context': 'https://schema.org',
+	'@type': 'SoftwareApplication',
+	name: 'sniff',
+	description,
+	url,
+	image: preview,
+	applicationCategory: 'DeveloperApplication',
+	operatingSystem: 'Windows, Linux, macOS',
+	license: 'https://opensource.org/license/mit',
+	codeRepository: 'https://github.com/c-jean/sniff-launcher',
+	offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+};
+// Only the built site: the dev server needs inline scripts of its own.
+const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		{import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={policy} />}
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="referrer" content="strict-origin-when-cross-origin" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+		<link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+		<link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+		<meta name="theme-color" content="#07080a" />
+		<meta property="og:site_name" content="sniff" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={url} />
+		<meta property="og:image" content={preview} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content={String(hero.width)} />
+		<meta property="og:image:height" content={String(hero.height)} />
+		<meta property="og:image:alt" content="sniff listing local repositories with their branch and last activity" />
+		<meta name="twitter:card" content="summary_large_image" />
+		{!hidden && <script is:inline type="application/ld+json" set:html={JSON.stringify(project)} />}
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to the content</a>
+		<slot />
+		<script>
+			for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+				button.addEventListener('click', async () => {
+					try {
+						await navigator.clipboard.writeText(button.dataset.copy ?? '');
+						button.textContent = 'Copied';
+					} catch {
+						button.textContent = 'Select it';
+					}
+					setTimeout(() => (button.textContent = 'Copy'), 1500);
+				});
+			}
+
+			// A soft light that follows the pointer across the surfaces marked with data-spot.
+			for (const surface of document.querySelectorAll<HTMLElement>('[data-spot]')) {
+				surface.addEventListener('pointermove', (event) => {
+					const box = surface.getBoundingClientRect();
+					surface.style.setProperty('--x', `${event.clientX - box.left}px`);
+					surface.style.setProperty('--y', `${event.clientY - box.top}px`);
+				});
+			}
+		</script>
+	</body>
+</html>

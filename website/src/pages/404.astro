@@ -1,0 +1,22 @@
+---
+import Hound from '../components/Hound.astro';
+import Layout from '../layouts/Layout.astro';
+
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+---
+
+<Layout hidden>
+	<main id="main">
+		<Hound />
+		<h1>I lost the scent.</h1>
+		<p>There is no page here.</p>
+		<a href={home}>Back to sniff</a>
+	</main>
+</Layout>
+
+<style>
+	main { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: calc(100dvh - 16px); padding: 24px; text-align: center; color: var(--accent); font-size: 24px; }
+	h1 { color: var(--text); font-size: 40px; letter-spacing: -0.04em; }
+	p { color: var(--muted); font-size: 18px; }
+	a { font-size: 16px; }
+</style>

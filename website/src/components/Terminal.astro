@@ -1,0 +1,241 @@
+---
+// A playable copy of the sniff list. Repository names are made up.
+import Hound from './Hound.astro';
+---
+
+<div class="stage" data-coat="bloodhound">
+	<div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>sniff</span></div>
+	<div class="screen">
+		<div class="speaker">
+			<Hound />
+			<div>
+				<b>sniff:</b>
+				<p data-says>Woof! I found 9 repositories.</p>
+				<p class="tip">Tip: `sniff &lt;name&gt;` jumps straight to a repository.</p>
+			</div>
+		</div>
+		<label class="search">
+			<span>search:</span>
+			<input data-query type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name or branch" aria-label="Search the demo repositories" />
+			<span data-count>9 repositories</span>
+		</label>
+		<div class="row head" aria-hidden="true"><span>name</span><span class="branch">branch</span><span class="folder">folder</span><span class="when">last activity</span></div>
+		<ul data-list></ul>
+		<p class="action" data-action></p>
+		<div class="keys">
+			<span><b>↑↓</b> move</span>
+			<button type="button" data-open="editor"><b>enter</b> open in editor</button>
+			<button type="button" data-open="folder"><b>tab</b> go to folder</button>
+			<span><b>esc</b> <span data-esc>quit</span></span>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { repositories } from '../lib/repositories';
+	import { search as find } from '../lib/search';
+
+	const stage = document.querySelector<HTMLElement>('.stage')!;
+	const input = stage.querySelector<HTMLInputElement>('[data-query]')!;
+	const list = stage.querySelector<HTMLUListElement>('[data-list]')!;
+	const count = stage.querySelector<HTMLElement>('[data-count]')!;
+	const says = stage.querySelector<HTMLElement>('[data-says]')!;
+	const action = stage.querySelector<HTMLElement>('[data-action]')!;
+	const esc = stage.querySelector<HTMLElement>('[data-esc]')!;
+	const part = (name: string) => stage.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
+
+	let found = find(repositories, '');
+	let selected = 0;
+	let calm: ReturnType<typeof setTimeout> | undefined;
+
+	/** `text` with the characters at `positions` underlined. */
+	function underline(text: string, positions: number[]) {
+		const out = document.createDocumentFragment();
+		[...text].forEach((char, at) => {
+			if (positions.includes(at)) {
+				const mark = document.createElement('mark');
+				mark.textContent = char;
+				out.append(mark);
+			} else out.append(char);
+		});
+		return out;
+	}
+
+	function face(busy: boolean) {
+		part('eye').forEach((eye) => (eye.textContent = busy ? '●' : '◠'));
+		part('mouth').forEach((mouth) => (mouth.textContent = busy ? 'o' : '◡'));
+		part('nose').forEach((nose) => nose.classList.toggle('sniffing', busy));
+	}
+
+	function say(message: string) {
+		says.textContent = message;
+	}
+
+	function draw() {
+		list.replaceChildren(
+			...found.map((hit, index) => {
+				const { item } = hit;
+				const row = document.createElement('li');
+				row.className = index === selected ? 'row selected' : 'row';
+				const cells = [
+					['name', underline(item.name, hit.in === 'name' ? hit.positions : [])],
+					['branch', underline(item.branch, hit.in === 'branch' ? hit.positions : [])],
+					['folder', item.folder],
+					['when', item.when],
+				] as const;
+				for (const [kind, content] of cells) {
+					const cell = document.createElement('span');
+					cell.className = kind;
+					cell.append(content);
+					row.append(cell);
+				}
+				row.addEventListener('click', () => {
+					stop();
+					selected = index;
+					open('editor');
+				});
+				return row;
+			}),
+		);
+		const item = found[selected]?.item;
+		action.textContent = item ? `last git action: ${item.action}` : '';
+		esc.textContent = input.value ? 'clear' : 'quit';
+	}
+
+	function search(text: string) {
+		found = find(repositories, text);
+		selected = 0;
+		count.textContent = text ? `${found.length} of ${repositories.length} match` : `${repositories.length} repositories`;
+		draw();
+
+		face(true);
+		say('Sniff sniff…');
+		clearTimeout(calm);
+		calm = setTimeout(() => {
+			face(false);
+			if (!found.length) say('I lost the scent. Press esc.');
+			else if (!text) say(`Woof! I found ${repositories.length} repositories.`);
+			else say(found.length === 1 ? `Got it: ${found[0].item.name}.` : `${found.length} on the trail.`);
+		}, 420);
+	}
+
+	function open(where: 'editor' | 'folder') {
+		const repository = found[selected]?.item;
+		if (!repository) return;
+		clearTimeout(calm);
+		face(false);
+		say(where === 'editor' ? `✓ ${repository.name} → opened in code` : `✓ Your terminal is now in ${repository.name}`);
+	}
+
+	// The demo plays once, unless the visitor takes over first.
+	let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function stop() {
+		if (!playing) return;
+		playing = false;
+		input.value = '';
+		search('');
+		says.setAttribute('aria-live', 'polite');
+	}
+
+	const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+	async function play() {
+		await wait(1600);
+		for (const text of ['p', 'pa', 'pay']) {
+			if (!playing) return;
+			input.value = text;
+			search(text);
+			await wait(380);
+		}
+		await wait(900);
+		if (playing) open('editor');
+	}
+
+	input.addEventListener('focus', stop);
+	input.addEventListener('input', () => search(input.value));
+	input.addEventListener('keydown', (event) => {
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			const step = event.key === 'ArrowDown' ? 1 : -1;
+			selected = Math.max(0, Math.min(found.length - 1, selected + step));
+			draw();
+		} else if (event.key === 'Enter') open('editor');
+		else if (event.key === 'Escape') {
+			input.value = '';
+			search('');
+		}
+	});
+	for (const button of stage.querySelectorAll<HTMLButtonElement>('[data-open]')) {
+		button.addEventListener('click', () => {
+			stop();
+			open(button.dataset.open as 'editor' | 'folder');
+		});
+	}
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
+		button.addEventListener('click', () => {
+			for (const screen of document.querySelectorAll<HTMLElement>('.stage')) screen.dataset.coat = button.dataset.pick;
+			// The page wears the same coat as the demo.
+			document.documentElement.dataset.coat = button.dataset.pick;
+			for (const other of document.querySelectorAll('[data-pick]')) other.setAttribute('aria-pressed', String(other === button));
+		});
+	}
+
+	search('');
+	clearTimeout(calm);
+	face(false);
+	say(`Woof! I found ${repositories.length} repositories.`);
+	play();
+</script>
+
+<style is:global>
+	.stage {
+		--t-bg: #1c1e25; --t-text: #d9d2c6; --t-muted: #928e85; --t-accent: #e7b45a; --t-match: #d59a55; --t-on: #21180f;
+		background: var(--t-bg);
+		color: var(--t-text);
+		border: 1px solid #343844;
+		border-radius: 12px;
+		overflow: hidden;
+		text-align: left;
+		font: 14px/1.7 var(--mono);
+		box-shadow: 0 24px 64px -32px rgb(0 0 0 / 0.8);
+	}
+	.stage[data-coat='midnight'] { --t-text: #d5dfec; --t-muted: #8d97a7; --t-accent: #8ba9d6; --t-match: #86a7d5; --t-on: #111a27; }
+	.stage[data-coat='moss'] { --t-text: #d8e0cc; --t-muted: #929a8d; --t-accent: #a4bc79; --t-match: #9fbd81; --t-on: #141a0f; }
+	.stage[data-coat='daylight'] { --t-bg: #fbfbfa; --t-text: #2b2620; --t-muted: #66615a; --t-accent: #7a4b00; --t-match: #a4551c; --t-on: #fff8ec; }
+	.bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--t-muted) 25%, transparent); }
+	.bar i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-muted) 45%, transparent); }
+	.bar span { margin-left: 8px; color: var(--t-muted); font-size: 12px; }
+	.screen { padding: 20px 16px 16px; }
+	.speaker { display: flex; align-items: center; gap: 24px; padding: 0 12px 20px; }
+	.speaker .hound { color: var(--t-accent); font-size: 18px; }
+	.speaker b { color: var(--t-accent); }
+	.speaker p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+	.speaker .tip { font-weight: 400; color: var(--t-muted); }
+	.sniffing { animation: sniffing 0.24s steps(2) infinite; }
+	.search { display: flex; align-items: center; gap: 1ch; padding: 0 12px; color: var(--t-muted); }
+	.search input { flex: 1; min-width: 0; background: none; border: 0; color: var(--t-text); font: inherit; caret-color: var(--t-accent); padding: 4px 0; }
+	.search input::placeholder { color: var(--t-muted); }
+	.stage .row { display: grid; grid-template-columns: 1.3fr 1.2fr 1fr 13ch; gap: 2ch; padding: 0 12px; white-space: nowrap; }
+	.stage .row span { overflow: hidden; text-overflow: ellipsis; }
+	.stage .head, .stage .folder, .stage .when { color: var(--t-muted); }
+	.stage .when { text-align: right; }
+	.stage ul { list-style: none; margin: 0 0 12px; padding: 0; height: 15.3em; overflow: hidden; }
+	.stage .action { margin: 0; padding: 0 12px; color: var(--t-muted); min-height: 1.7em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.stage li { cursor: pointer; border-radius: 4px; }
+	.stage mark { background: none; color: var(--t-match); text-decoration: underline; }
+	.stage li.selected { background: var(--t-accent); color: var(--t-on); font-weight: 700; }
+	.stage li.selected :is(span, mark) { color: inherit; }
+	.keys { display: flex; flex-wrap: wrap; gap: 0 3ch; padding: 0 12px; color: var(--t-muted); }
+	.keys button { background: none; border: 0; min-height: 24px; padding: 0; color: inherit; font: inherit; }
+	.keys button:hover { color: var(--t-text); }
+	.keys b { color: var(--t-accent); }
+	@media (max-width: 700px) {
+		.stage { font-size: 12px; }
+		.stage .row { grid-template-columns: 1fr 8ch; }
+		.stage .row .branch, .stage .row .folder { display: none; }
+		.stage .head .when { font-size: 0; }
+		.speaker { gap: 8px; padding-inline: 4px; }
+		.speaker .hound { font-size: 13px; }
+		.speaker .tip { display: none; }
+	}
+</style>

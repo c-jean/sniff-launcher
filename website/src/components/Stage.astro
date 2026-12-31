@@ -1,0 +1,71 @@
+---
+// The product window and the dock that changes what it shows.
+import open from '@phosphor-icons/core/assets/regular/arrow-elbow-down-left.svg?raw';
+import setup from '@phosphor-icons/core/assets/regular/folders.svg?raw';
+import walk from '@phosphor-icons/core/assets/regular/footprints.svg?raw';
+import search from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw';
+import Scene from './Scene.astro';
+import Terminal from './Terminal.astro';
+
+const scenes = [
+	{
+		id: 'open', label: 'Open', icon: open, title: 'Press Enter.', text: 'Your editor opens and your shell is already inside the folder.',
+		lines: [['cmd', 'sniff payments-api'], ['ok', '✓ payments-api → opened in code'], ['cmd', 'git status'], ['dim', 'On branch feature/refunds']],
+	},
+	{
+		id: 'setup', label: 'Set up', icon: setup, title: 'Set it up once.', text: 'Mark your project folders and every repository inside is found.',
+		lines: [['cmd', 'sniff setup'], ['', 'Woof! Where do you keep your projects?'], ['dim', '[ ] archive          1 repo'], ['', '[x] clients          3 repos'], ['pick', '> [x] open-source    2 repos'], ['dim', 'space mark   enter save   esc cancel']],
+	},
+	{
+		id: 'walk', label: 'Without it', icon: walk, title: 'Life before sniff.', text: 'You know the project. You just forgot where you put it.',
+		lines: [['cmd', 'cd ~/code'], ['cmd', 'ls'], ['dim', 'clients  labs  shop'], ['cmd', 'cd clients'], ['cmd', 'ls'], ['dim', 'data-pipeline  mobile-app'], ['dim', 'not here either'], ['cmd', 'cd ../shop/payments-api'], ['cmd', 'code .']],
+	},
+];
+const tabs = [{ id: 'search', label: 'Search', icon: search, title: 'Search as you type.', text: 'By name or branch, latest work first. Try it, this one is live.' }, ...scenes];
+---
+
+<div class="frame demo" id="demo">
+	<div class="panels">
+		<div class="panel on" data-panel="search"><Terminal /></div>
+		{scenes.map(({ id, lines }) => (
+			<div class="panel" data-panel={id}><Scene lines={lines} /></div>
+		))}
+	</div>
+	<div class="dock" role="group" aria-label="What the demo shows">
+		{tabs.map(({ id, label, icon }, index) => (
+			<button type="button" data-tab={id} aria-pressed={index === 0 ? 'true' : 'false'}>
+				<span class="icon" aria-hidden="true" set:html={icon} />
+				{label}
+			</button>
+		))}
+	</div>
+</div>
+<div class="captions" aria-live="polite">
+	{tabs.map(({ id, title, text }, index) => (
+		<p data-caption={id} hidden={index > 0}><b>{title}</b> {text}</p>
+	))}
+</div>
+
+<script>
+	const tabs = document.querySelectorAll<HTMLButtonElement>('[data-tab]');
+	for (const tab of tabs) {
+		tab.addEventListener('click', () => {
+			const id = tab.dataset.tab;
+			for (const other of tabs) other.setAttribute('aria-pressed', String(other === tab));
+			for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]')) panel.classList.toggle('on', panel.dataset.panel === id);
+			for (const caption of document.querySelectorAll<HTMLElement>('[data-caption]')) caption.hidden = caption.dataset.caption !== id;
+		});
+	}
+</script>
+
+<style>
+	.demo { margin-top: 0; }
+	.panels { display: grid; }
+	.panel { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transform: scale(0.985); transition: opacity 0.35s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s; }
+	.panel.on { visibility: visible; opacity: 1; transform: none; }
+	.panel :global(.stage), .panel :global(.scene) { height: 100%; border-radius: 16px; box-shadow: none; }
+	/* A scene types itself out every time it is chosen. */
+	.panel.on :global(.line) { animation: print 0.01s calc(var(--i) * 0.16s + 0.15s) both; }
+	@keyframes print { from { opacity: 0; } }
+	.icon, .icon :global(svg) { display: block; width: 24px; height: 24px; }
+</style>

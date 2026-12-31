@@ -1,0 +1,110 @@
+---
+// Installing, shown as a screen of sniff itself: the hound speaks and each step is a row of its list.
+import Hound from './Hound.astro';
+
+const build = 'cargo install --git https://github.com/c-jean/sniff-launcher';
+const shells = [
+	['PowerShell', '$PROFILE', 'sniff init powershell | Out-String | Invoke-Expression'],
+	['Bash', '~/.bashrc', 'eval "$(sniff init bash)"'],
+	['Zsh', '~/.zshrc', 'eval "$(sniff init zsh)"'],
+];
+---
+
+<section class="wrap" id="install">
+	<h2>Install sniff.</h2>
+	<p class="lead">Two commands and one line, and your repositories are a few letters away.</p>
+	<div class="frame" data-rise>
+	<div class="stage setup" data-coat="bloodhound">
+		<div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>install</span></div>
+		<div class="screen">
+			<div class="speaker">
+				<Hound />
+				<div>
+					<b>sniff:</b>
+					<p>Woof! Three steps and I can fetch your repos.</p>
+					<p class="tip">Copy each line into your terminal.</p>
+				</div>
+			</div>
+			<ol>
+				<li>
+					<h3>1 Build it</h3>
+					<p>Needs Git and a recent stable <a href="https://rustup.rs">Rust toolchain</a>.</p>
+					<div class="line">
+						<code>{build}</code>
+						<button type="button" data-copy={build} aria-label={`Copy: ${build}`}>Copy</button>
+					</div>
+				</li>
+				<li data-shells>
+					<h3>2 Connect your shell</h3>
+					<p>This line lets sniff change your folder. Add it, then open a new terminal.</p>
+					<div class="tabs" role="group" aria-label="Shell" hidden>
+						{shells.map(([shell], index) => (
+							<button type="button" data-shell={shell} aria-pressed={index === 0 ? 'true' : 'false'}>{shell}</button>
+						))}
+					</div>
+					{shells.map(([shell, file, line]) => (
+						<div data-line={shell}>
+							<p class="file"># {shell}, in {file}</p>
+							<div class="line">
+								<code>{line}</code>
+								<button type="button" data-copy={line} aria-label={`Copy: ${line}`}>Copy</button>
+							</div>
+						</div>
+					))}
+				</li>
+				<li>
+					<h3>3 Run sniff</h3>
+					<p>The first time, it asks where you keep your projects.</p>
+					<div class="line">
+						<code>sniff</code>
+						<button type="button" data-copy="sniff" aria-label="Copy: sniff">Copy</button>
+					</div>
+					<p class="reply">Woof! Where do you keep your projects?</p>
+				</li>
+			</ol>
+		</div>
+	</div>
+	</div>
+</section>
+
+<script>
+	// Without JavaScript every shell stays listed; with it, one at a time.
+	const shells = document.querySelector('[data-shells]')!;
+	const buttons = shells.querySelectorAll<HTMLButtonElement>('[data-shell]');
+	function show(shell: string) {
+		for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.shell === shell));
+		for (const line of shells.querySelectorAll<HTMLElement>('[data-line]')) line.hidden = line.dataset.line !== shell;
+	}
+	for (const button of buttons) button.addEventListener('click', () => show(button.dataset.shell!));
+	shells.querySelector<HTMLElement>('.tabs')!.hidden = false;
+	show('PowerShell');
+</script>
+
+<style>
+	/* The window, the hound and its bar come from the demo's styles, so both always match. */
+	.screen { padding-bottom: 24px; }
+	ol { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
+	.setup li { cursor: auto; }
+	/* A step title is a row of the list, and the one in use is selected like a repository. */
+	h3 { padding: 2px 12px; border-radius: 4px; font: 700 1em/1.9 var(--mono); letter-spacing: 0; }
+	li:hover h3, li:focus-within h3, ol:not(:has(li:hover, li:focus-within)) li:first-child h3 { background: var(--t-accent); color: var(--t-on); }
+	.stage p { margin: 6px 12px 0; color: var(--t-muted); }
+	.stage .speaker p { margin: 0; }
+	a { color: var(--t-accent); }
+	.line { display: flex; align-items: baseline; gap: 2ch; margin-top: 6px; padding: 0 12px; }
+	code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 1em/1.7 var(--mono); }
+	code::before { content: '$ '; color: var(--t-accent); }
+	.line button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--t-accent); font: 700 1em var(--mono); }
+	.line button:hover { text-decoration: underline; }
+	.tabs { display: flex; gap: 2ch; margin: 8px 12px 0; }
+	.tabs[hidden] { display: none; }
+	.tabs button { min-height: 24px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--t-muted); font: inherit; }
+	.tabs button[aria-pressed='true'] { border-bottom-color: var(--t-accent); color: var(--t-text); }
+	.stage .reply { color: var(--t-text); font-weight: 600; }
+	.setup:hover :global([data-part='nose']) { display: inline-flex; animation: sniffing 0.24s steps(2) 4; }
+	/* The steps print one after another as the window arrives. */
+	@supports (animation-timeline: view()) {
+		li { animation: print linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+		@keyframes print { from { opacity: 0; translate: -12px 0; } }
+	}
+</style>

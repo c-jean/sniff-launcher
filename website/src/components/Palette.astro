@@ -1,0 +1,166 @@
+---
+// The manual as a launcher: type to filter, arrows to move, Enter to copy.
+import keys from '@phosphor-icons/core/assets/regular/keyboard.svg?raw';
+import search from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw';
+import question from '@phosphor-icons/core/assets/regular/question.svg?raw';
+import command from '@phosphor-icons/core/assets/regular/terminal-window.svg?raw';
+import { manual } from '../lib/manual';
+
+const groups = [
+	{ name: 'Commands', icon: command },
+	{ name: 'Keys', icon: keys },
+	{ name: 'Questions', icon: question },
+] as const;
+const first = manual[0];
+---
+
+<section class="wrap" id="commands">
+	<h2>Look it up.</h2>
+	<p class="lead">Commands, keys and common questions, in one list.</p>
+	<div class="frame" data-rise>
+	<div class="palette" data-spot>
+		<div class="field">
+			<span class="icon" aria-hidden="true" set:html={search} />
+			<input type="text" role="combobox" aria-expanded="true" aria-controls="answers" aria-activedescendant="answer-0" placeholder="Try theme, editor or windows" aria-label="Search the manual" autocomplete="off" spellcheck="false" />
+			<div class="filters" role="group" aria-label="Show">
+				<button type="button" data-filter="" aria-pressed="true">All</button>
+				{groups.map(({ name }) => <button type="button" data-filter={name} aria-pressed="false">{name}</button>)}
+			</div>
+		</div>
+		<div class="body">
+			<div class="answers" id="answers" role="listbox" aria-label="Manual">
+				{groups.map(({ name, icon }) => (
+					<div role="group" aria-label={name}>
+						<p aria-hidden="true">{name}</p>
+						{manual.map((entry, index) => entry.group === name && (
+							<div role="option" id={`answer-${index}`} data-index={index} aria-selected={index === 0 ? 'true' : 'false'}>
+								<span class="icon" aria-hidden="true" set:html={icon} />
+								{entry.title}
+							</div>
+						))}
+					</div>
+				))}
+			</div>
+			<div class="detail" aria-live="polite">
+				<h3>{first.title}</h3>
+				<p>{first.text}</p>
+				<div class="example">
+					<code>{first.example}</code>
+					<button type="button" data-copy={first.example}>Copy</button>
+				</div>
+			</div>
+		</div>
+		<p class="empty" hidden>Nothing on that trail.</p>
+		<div class="foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> copy the example</span></div>
+	</div>
+	</div>
+</section>
+
+<script>
+	import { lookup, manual, type Group } from '../lib/manual';
+
+	const palette = document.querySelector<HTMLElement>('.palette')!;
+	const input = palette.querySelector('input')!;
+	const options = [...palette.querySelectorAll<HTMLElement>('[role="option"]')];
+	const title = palette.querySelector<HTMLElement>('.detail h3')!;
+	const text = palette.querySelector<HTMLElement>('.detail p')!;
+	const example = palette.querySelector<HTMLElement>('.example')!;
+	const code = example.querySelector('code')!;
+	const copy = example.querySelector('button')!;
+	const filters = palette.querySelectorAll<HTMLButtonElement>('[data-filter]');
+	let shown = options;
+	let group: Group | undefined;
+
+	function pick(option: HTMLElement) {
+		for (const other of options) other.setAttribute('aria-selected', String(other === option));
+		input.setAttribute('aria-activedescendant', option.id);
+		const entry = manual[Number(option.dataset.index)];
+		// The detail slides in each time the choice changes.
+		if (title.textContent !== entry.title && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			palette.querySelector('.detail')!.animate([{ opacity: 0, translate: '8px 0' }, { opacity: 1, translate: 'none' }], { duration: 220, easing: 'ease-out' });
+		}
+		title.textContent = entry.title;
+		text.textContent = entry.text;
+		example.hidden = !entry.example;
+		code.textContent = entry.example ?? '';
+		copy.dataset.copy = entry.example ?? '';
+	}
+
+	function filter() {
+		const hits = new Set(lookup(manual, input.value, group));
+		shown = options.filter((option) => hits.has(manual[Number(option.dataset.index)]));
+		for (const option of options) option.hidden = !shown.includes(option);
+		for (const section of palette.querySelectorAll<HTMLElement>('.answers > [role="group"]')) {
+			section.hidden = !section.querySelector('[role="option"]:not([hidden])');
+		}
+		palette.querySelector<HTMLElement>('.body')!.hidden = !shown.length;
+		palette.querySelector<HTMLElement>('.empty')!.hidden = shown.length > 0;
+		if (shown.length) pick(shown[0]);
+	}
+
+	input.addEventListener('input', filter);
+	input.addEventListener('keydown', (event) => {
+		if (event.key === 'Enter' && !example.hidden) return copy.click();
+		if (event.key === 'Escape') {
+			input.value = '';
+			return filter();
+		}
+		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+		event.preventDefault();
+		const at = shown.findIndex((option) => option.getAttribute('aria-selected') === 'true');
+		const next = shown[Math.max(0, Math.min(shown.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
+		if (!next) return;
+		pick(next);
+		next.scrollIntoView({ block: 'nearest' });
+	});
+	for (const option of options) option.addEventListener('click', () => pick(option));
+	for (const button of filters) {
+		button.addEventListener('click', () => {
+			group = (button.dataset.filter || undefined) as Group | undefined;
+			for (const other of filters) other.setAttribute('aria-pressed', String(other === button));
+			filter();
+		});
+	}
+</script>
+
+<style>
+	.palette { overflow: hidden; border: 1px solid #343844; border-radius: 16px; background: #1c1e25; }
+	.field { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--line); }
+	.field:focus-within { border-bottom-color: var(--accent); }
+	input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: none; font-size: 17px; }
+	input:focus-visible { outline: 0; }
+	.filters { display: flex; flex-wrap: wrap; gap: 4px; }
+	.filters button { padding: 4px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 13px; }
+	.filters button[aria-pressed='true'] { background: rgb(255 255 255 / 0.1); color: var(--text); }
+	.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); height: 400px; }
+	.body[hidden] { display: none; }
+	.answers { min-height: 0; padding: 4px 8px 12px; overflow-y: auto; border-right: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.14) transparent; }
+	.answers p { padding: 12px 10px 6px; color: var(--muted); font-size: 12px; }
+	[role='option'] { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; font: 13px var(--mono); cursor: pointer; transition: background 0.15s; }
+	[role='option'][hidden] { display: none; }
+	[role='option']:hover { background: rgb(255 255 255 / 0.05); }
+	[role='option'][aria-selected='true'] { background: rgb(255 255 255 / 0.1); }
+	[role='option'][aria-selected='true'] .icon { color: var(--accent); }
+	.icon, .icon :global(svg) { display: block; flex: none; width: 18px; height: 18px; }
+	.icon { color: var(--muted); }
+	.detail { min-height: 0; padding: 32px; overflow-y: auto; background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%); }
+	h3 { font: 600 22px/1.4 var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+	.detail p { margin-top: 14px; font-size: 18px; color: var(--muted); }
+	.example { display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+	.example[hidden] { display: none; }
+	.example code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+	.example code::before { content: '> '; color: var(--accent); }
+	.example button { padding: 6px 14px; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.1); font-size: 12px; }
+	.example button:hover { background: var(--accent); color: var(--bg); }
+	.empty { padding: 56px 24px; color: var(--muted); text-align: center; }
+	.foot { display: flex; justify-content: flex-end; gap: 20px; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+	kbd { display: inline-block; min-width: 20px; margin-right: 4px; border-radius: 5px; background: rgb(255 255 255 / 0.09); text-align: center; }
+	@media (max-width: 700px) {
+		.field { flex-wrap: wrap; padding-inline: 14px; }
+		.filters { width: 100%; }
+		.body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; height: auto; }
+		.answers { border-right: 0; border-bottom: 1px solid var(--line); }
+		.detail { padding: 20px; min-height: 230px; }
+		.foot { display: none; }
+	}
+</style>

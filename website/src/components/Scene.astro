@@ -1,0 +1,23 @@
+---
+interface Props {
+	lines: string[][];
+}
+const { lines } = Astro.props;
+---
+
+<div class="scene">
+	<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+	<pre>{lines.map(([kind, text], index) => <span class={`line ${kind}`} style={`--i: ${index}`}>{kind === 'cmd' && <b>$ </b>}{text}</span>)}</pre>
+</div>
+
+<style>
+	.scene { height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: 0 40px 80px -48px #000; }
+	.bar { display: flex; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+	.bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+	pre { margin: 0; padding: 20px 22px; overflow-x: auto; font: 14px/2 var(--mono); }
+	.line { display: block; min-width: max-content; }
+	b, .dim { color: var(--muted); }
+	.ok { color: #9ccf8f; }
+	.pick { background: var(--accent); color: var(--bg); font-weight: 700; border-radius: 4px; }
+	@media (max-width: 700px) { pre { font-size: 11px; padding: 14px; } }
+</style>

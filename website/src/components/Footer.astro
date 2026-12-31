@@ -1,0 +1,33 @@
+---
+import Hound from './Hound.astro';
+
+const repository = 'https://github.com/c-jean/sniff-launcher';
+const links = [
+	['Demo', '#demo'],
+	['Themes', '#themes'],
+	['Commands', '#commands'],
+	['Install', '#install'],
+	['GitHub', repository],
+	['Issues', `${repository}/issues`],
+	['MIT license', `${repository}/blob/main/LICENSE`],
+];
+---
+
+<footer>
+	<div class="wrap">
+		<Hound />
+		<p>Sniff out your local Git repositories.</p>
+		<ul>
+			{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+		</ul>
+	</div>
+</footer>
+
+<style>
+	footer { margin-top: 160px; padding-block: 64px; border-top: 1px solid var(--line); text-align: center; }
+	.wrap { display: grid; justify-items: center; gap: 20px; color: var(--accent); }
+	p { color: var(--muted); }
+	ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+	a { display: inline-block; padding-block: 2px; color: var(--muted); text-decoration: none; }
+	a:hover { color: var(--text); }
+</style>

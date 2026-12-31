@@ -1,0 +1,11 @@
+---
+interface Props {
+	text: string;
+}
+const { text } = Astro.props;
+---
+
+<div class="command">
+	<code>{text}</code>
+	<button type="button" data-copy={text} aria-label={`Copy: ${text}`}>Copy</button>
+</div>

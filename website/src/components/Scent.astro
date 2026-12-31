@@ -1,0 +1,138 @@
+---
+// Slanted scent trails of dots over soft light, stirred by the pointer.
+---
+
+<div class="backdrop" aria-hidden="true">
+	<i></i><i></i><i></i>
+	<canvas></canvas>
+</div>
+
+<script>
+	const canvas = document.querySelector('canvas')!;
+	const pen = canvas.getContext('2d')!;
+	const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const small = window.matchMedia('(max-width: 699px)');
+	const STEP = 18;
+	const LEVELS = 6;
+	const SLANT = 0.85;
+	// Where each trail crosses the top, as a share of the width, and how strong it is.
+	const trails = [[-0.05, 0.6], [0.14, 1], [0.3, 0.75], [0.52, 1], [0.7, 0.55]];
+
+	let pointer = { x: -999, y: -999 };
+	let visible = true;
+	let frame = 0;
+	let drawn = 0;
+	let grid: HTMLCanvasElement;
+	let width = 0;
+	let height = 0;
+	let ratio = 1;
+
+	// The faint grid never changes, so it is drawn once and copied into every frame.
+	function resize() {
+		({ clientWidth: width, clientHeight: height } = canvas);
+		ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+		canvas.width = Math.round(width * ratio);
+		canvas.height = Math.round(height * ratio);
+		grid = document.createElement('canvas');
+		grid.width = canvas.width;
+		grid.height = canvas.height;
+		const base = grid.getContext('2d')!;
+		base.scale(ratio, ratio);
+		base.fillStyle = 'rgb(255 255 255 / 0.05)';
+		for (let x = 8; x < width; x += STEP) for (let y = 8; y < height; y += STEP) base.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+	}
+
+	function draw(time: number) {
+		frame = !still && visible ? requestAnimationFrame(draw) : 0;
+		// Half the frames are enough for a slow drift.
+		if (frame && time - drawn < 32) return;
+		drawn = time;
+
+		// Hidden by the narrow layout: there is nothing to paint on.
+		if (!canvas.width || !canvas.height) return;
+
+		const t = time / 1000;
+		// Dots are grouped by brightness, so a frame needs only a few fills.
+		const paths = Array.from({ length: LEVELS }, () => new Path2D());
+		const dot = (x: number, y: number, glow: number) => {
+			const level = Math.min(LEVELS - 1, Math.floor(glow * LEVELS));
+			const radius = 0.9 + ((level + 1) / LEVELS) * 2.2;
+			paths[level].moveTo(x + radius, y);
+			paths[level].arc(x, y, radius, 0, 7);
+		};
+		const column = (x: number) => 8 + Math.ceil((x - 8) / STEP) * STEP;
+
+		for (let y = 8; y < height; y += STEP) {
+			trails.forEach(([at, strength], n) => {
+				const centre = at * width + y * SLANT + Math.sin(y / 130 - t * 0.8 + n * 2) * 26;
+				const pulse = 0.65 + 0.35 * Math.sin(y / 90 - t * 2 + n);
+				for (let x = column(centre - 70); x < centre + 70; x += STEP) {
+					const near = 1 - Math.abs(x - centre) / 70;
+					const glow = near * near * strength * pulse;
+					if (glow > 0.04) dot(x, y, glow);
+				}
+			});
+			for (let x = column(pointer.x - 150); x < pointer.x + 150; x += STEP) {
+				const glow = 1 - Math.hypot(x - pointer.x, y - pointer.y) / 150;
+				if (glow > 0.04) dot(x, y, glow);
+			}
+		}
+
+		pen.setTransform(1, 0, 0, 1, 0, 0);
+		pen.clearRect(0, 0, canvas.width, canvas.height);
+		pen.drawImage(grid, 0, 0);
+		pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+		pen.fillStyle = getComputedStyle(canvas).getPropertyValue('--accent');
+		paths.forEach((path, level) => {
+			pen.globalAlpha = 0.1 + ((level + 1) / LEVELS) * 0.75;
+			pen.fill(path);
+		});
+		pen.globalAlpha = 1;
+	}
+
+	function wake() {
+		if (!frame) frame = requestAnimationFrame(draw);
+	}
+
+	function begin() {
+		// A screen that hides the canvas does not pay for it, until it grows.
+		if (small.matches) return small.addEventListener('change', begin, { once: true });
+		resize();
+		// No frames are spent once the field has scrolled out of sight.
+		new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			if (visible) wake();
+		}).observe(canvas);
+		window.addEventListener('resize', () => {
+			resize();
+			wake();
+		});
+		window.addEventListener('pointermove', (event) => {
+			const box = canvas.getBoundingClientRect();
+			pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
+		});
+		// A new theme has to show even when the field is not moving.
+		new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-coat'] });
+	}
+
+	// The page is usable first; the decoration starts when the browser has a moment.
+	if ('requestIdleCallback' in window) requestIdleCallback(begin, { timeout: 1200 });
+	else setTimeout(begin, 200);
+</script>
+
+<style>
+	.backdrop { position: absolute; inset: 0 0 auto; z-index: -1; height: 1100px; overflow: hidden; contain: strict; pointer-events: none; }
+	/* A plain gradient fades the field out: a mask would be far more work to composite. */
+	.backdrop::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, var(--bg)); }
+	canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+	i { position: absolute; top: -20%; width: 22vw; height: 120%; transform: rotate(-40deg); background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 80%, #ff4a2b), transparent); opacity: 0.3; will-change: translate; animation: drift 9s ease-in-out infinite alternate; }
+	i:nth-child(1) { left: 18%; }
+	i:nth-child(2) { left: 42%; width: 28vw; animation-delay: -4s; }
+	i:nth-child(3) { left: 68%; opacity: 0.2; animation-delay: -7s; }
+	/* Phones get the light alone: any field of dots costs them far more than it shows. */
+	@media (max-width: 699px) {
+		canvas { display: none; }
+		i { animation: none; will-change: auto; }
+	}
+	@keyframes drift { to { translate: 5vw -24px; } }
+</style>

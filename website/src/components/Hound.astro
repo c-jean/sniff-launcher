@@ -1,0 +1,19 @@
+---
+// The mascot of the app, one cell per character so every font lines up.
+const rows = ['  ╭─≈≈≈─╮  ', ' ╭┤ ◠ ◠ ├╮ ', ' ││  ▼  ││ ', ' ││╰─◡─╯││ ', ' ╰╯     ╰╯ '];
+const parts: Record<string, string> = { '◠': 'eye', '▼': 'nose', '◡': 'mouth' };
+---
+
+<div class="hound" aria-hidden="true">
+	{rows.map((row) => (
+		<div>
+			{[...row].map((char) => <i data-part={parts[char]}>{char}</i>)}
+		</div>
+	))}
+</div>
+
+<style>
+	.hound { font: 1em/1.14 var(--mono); user-select: none; }
+	.hound div { display: flex; }
+	.hound i { font-style: normal; width: 0.62em; display: flex; justify-content: center; white-space: pre; }
+</style>
