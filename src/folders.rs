@@ -13,6 +13,16 @@ pub struct Folder {
     pub repositories: usize,
 }
 
+/// A form of the path that is equal for two spellings of the same folder.
+pub fn identity(path: &Path) -> PathBuf {
+    if cfg!(windows) {
+        // Windows ignores case in file names.
+        path.to_string_lossy().to_lowercase().into()
+    } else {
+        path.into()
+    }
+}
+
 /// Visible subfolders of `dir`, sorted by name. `None` lists the drives.
 pub fn list(dir: Option<&Path>) -> Vec<Folder> {
     let Some(dir) = dir else {

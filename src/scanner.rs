@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::repository::Repository;
+use crate::{folders, repository::Repository};
 
 /// Dependency and build folders, never searched.
 const SKIPPED: [&str; 2] = ["node_modules", "target"];
@@ -25,7 +25,7 @@ pub fn scan(roots: &[PathBuf], mut found: impl FnMut(Repository) -> ControlFlow<
         let is_repository = dir.join(".git").exists();
         // Overlapping roots reach the same repository twice.
         if is_repository
-            && seen.insert(dir.clone())
+            && seen.insert(folders::identity(&dir))
             && found(Repository::new(dir.clone())).is_break()
         {
             return;
@@ -114,6 +114,15 @@ mod tests {
             tmp.path().join("nope"),
         ];
         assert_eq!(found(&roots), vec![app]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn roots_differing_only_in_case_do_not_duplicate() {
+        let tmp = tempfile::tempdir().unwrap();
+        repository(tmp.path(), "app");
+        let upper = PathBuf::from(tmp.path().to_string_lossy().to_uppercase());
+        assert_eq!(found(&[tmp.path().into(), upper]).len(), 1);
     }
 
     #[test]

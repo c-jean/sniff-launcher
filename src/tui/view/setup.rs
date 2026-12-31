@@ -67,7 +67,7 @@ pub fn render_setup(frame: &mut Frame, setup: &mut Setup, elapsed: Duration) {
     let rows: Vec<Row> = setup
         .visible()
         .map(|folder| {
-            let mark = if setup.marked().contains(&folder.path) {
+            let mark = if setup.is_marked(folder) {
                 "[x]"
             } else {
                 "[ ]"

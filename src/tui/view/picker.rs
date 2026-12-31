@@ -94,17 +94,32 @@ fn render_search_and_list(frame: &mut Frame, area: Rect, app: &mut App) {
 
     let home = dirs::home_dir();
     let now = SystemTime::now();
-    let widest = |text: fn(&Repository) -> &str, limit: u16| {
+    let widest = |text: fn(&Repository) -> &str| {
         app.matches()
             .map(|(r, _)| Line::from(text(r)).width())
             .max()
             .unwrap_or(0)
-            .min(usize::from(limit)) as u16
     };
-    let branch_width = widest(|r| r.branch.as_deref().unwrap_or(""), list.width / 3).max(6);
+    let folder_of = |repository: &Repository| {
+        let parent = repository.path.parent().unwrap_or(&repository.path);
+        short_path(parent, home.as_deref())
+    };
+    let folder = app
+        .matches()
+        .map(|(r, _)| Line::from(folder_of(r)).width())
+        .max()
+        .unwrap_or(0);
+    // What is left after the marker, the date and the gaps between columns.
+    let available = usize::from(list.width).saturating_sub(2 + usize::from(ACTIVITY_WIDTH) + 6);
+    let (name_width, branch_width, folder_width) = columns(
+        available,
+        widest(|r| &r.name).max(10),
+        widest(|r| r.branch.as_deref().unwrap_or("")).max(6),
+        folder,
+    );
     let widths = [
-        Constraint::Length(widest(|r| &r.name, list.width / 3).max(10)),
-        Constraint::Length(branch_width),
+        Constraint::Length(name_width as u16),
+        Constraint::Length(branch_width as u16),
         Constraint::Min(0),
         Constraint::Length(ACTIVITY_WIDTH),
     ];
@@ -123,14 +138,15 @@ fn render_search_and_list(frame: &mut Frame, area: Rect, app: &mut App) {
                 Hit::Name(positions) => (positions, &[]),
                 Hit::Branch(positions) => (&[], positions),
             };
-            let name = highlight(&repository.name, name_hit, &theme);
+            let name = ellipsize(&repository.name, name_width);
+            let name = highlight(&name, name_hit, &theme);
             let branch = repository.branch.as_deref().unwrap_or("");
-            let branch = highlight(&ellipsize(branch, branch_width.into()), branch_hit, &theme);
-            let parent = repository.path.parent().unwrap_or(&repository.path);
+            let branch = highlight(&ellipsize(branch, branch_width), branch_hit, &theme);
+            let folder = ellipsize_start(&folder_of(repository), folder_width);
             Row::new([
                 Cell::from(name),
                 Cell::from(branch),
-                Cell::from(short_path(parent, home.as_deref())).fg(theme.muted),
+                Cell::from(folder).fg(theme.muted),
                 Cell::from(activity(repository, now)).fg(theme.muted),
             ])
         })
@@ -244,6 +260,33 @@ fn short_path(path: &Path, home: Option<&Path>) -> String {
     }
 }
 
+/// Widths of the name, branch and folder columns within `available` characters.
+/// The folder keeps a minimum, and name and branch share the rest fairly.
+fn columns(available: usize, name: usize, branch: usize, folder: usize) -> (usize, usize, usize) {
+    const FOLDER_MIN: usize = 18;
+    let rest = available.saturating_sub(folder.min(FOLDER_MIN));
+    let (name, branch) = if name + branch <= rest {
+        (name, branch)
+    } else if name <= rest / 2 {
+        (name, rest - name)
+    } else if branch <= rest / 2 {
+        (rest - branch, branch)
+    } else {
+        (rest - rest / 2, rest / 2)
+    };
+    (name, branch, available.saturating_sub(name + branch))
+}
+
+/// Keeps the end of `text`, which for a folder is what tells it apart.
+fn ellipsize_start(text: &str, width: usize) -> String {
+    let length = text.chars().count();
+    if length <= width {
+        return text.to_string();
+    }
+    let skipped = length - width.saturating_sub(1);
+    format!("…{}", text.chars().skip(skipped).collect::<String>())
+}
+
 /// Shortens `text` to `width` characters, marking that something is missing.
 fn ellipsize(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
@@ -330,6 +373,30 @@ mod tests {
         assert!(screen.contains("feature/login"));
         assert!(screen.contains("worktree of erp · last git action: commit: add login"));
         assert!(screen.contains("today"));
+    }
+
+    #[test]
+    fn long_names_leave_room_for_the_folder() {
+        let mut app = App::new(History::default(), String::new());
+        app.extend(vec![Repository {
+            path: "/srv/clients/WebApplication1/better-price-scraper".into(),
+            branch: Some("feature/CERP-2929-ajuste-de-facturas".to_string()),
+            ..repository("better-price-scraper")
+        }]);
+        app.finish_scan();
+        let screen = screen(80, PICKER_HEIGHT, |frame| {
+            render_picker(frame, &mut app, ListLayout::Inline, LATER)
+        });
+        assert!(screen.contains("WebApplication1"));
+        assert!(screen.contains('…'));
+    }
+
+    #[test]
+    fn shares_the_columns() {
+        assert_eq!(columns(80, 10, 6, 30), (10, 6, 64));
+        assert_eq!(columns(60, 30, 40, 30), (21, 21, 18));
+        assert_eq!(columns(60, 10, 40, 30), (10, 32, 18));
+        assert_eq!(ellipsize_start("/srv/clients/app", 8), "…nts/app");
     }
 
     #[test]

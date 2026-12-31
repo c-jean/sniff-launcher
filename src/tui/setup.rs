@@ -1,6 +1,6 @@
 //! State of the folder chooser: browse folders and mark the ones to search.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use ratatui::{
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
@@ -56,6 +56,17 @@ impl Setup {
 
     pub fn marked(&self) -> &[PathBuf] {
         &self.marked
+    }
+
+    pub fn is_marked(&self, folder: &Folder) -> bool {
+        self.position(&folder.path).is_some()
+    }
+
+    fn position(&self, path: &Path) -> Option<usize> {
+        let wanted = folders::identity(path);
+        self.marked
+            .iter()
+            .position(|marked| folders::identity(marked) == wanted)
     }
 
     pub fn visible(&self) -> impl Iterator<Item = &Folder> {
@@ -139,7 +150,7 @@ impl Setup {
         let Some(path) = self.selected().map(|f| f.path.clone()) else {
             return;
         };
-        match self.marked.iter().position(|marked| *marked == path) {
+        match self.position(&path) {
             Some(index) => {
                 self.marked.remove(index);
             }
@@ -155,7 +166,7 @@ impl Setup {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs, path::Path};
+    use std::fs;
 
     use super::*;
 

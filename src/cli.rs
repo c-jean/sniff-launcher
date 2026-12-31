@@ -53,7 +53,7 @@ enum Command {
     },
     /// Stop searching in a folder
     Remove { folder: String },
-    /// Set the editor used to open repositories
+    /// Set the editor, with its options if any: "code -n"
     Editor { command: String },
     /// Show the list inline or full screen
     Layout { layout: ListLayout },
@@ -91,10 +91,15 @@ impl Cli {
                 Ok(())
             }
             Some(Command::Add { folders }) => {
-                for folder in folders {
-                    println!("Added {}", config.add_root(&folder)?.display());
-                }
+                // All or nothing, and nothing is announced before it is saved.
+                let added = folders
+                    .iter()
+                    .map(|folder| config.add_root(folder))
+                    .collect::<Result<Vec<_>>>()?;
                 config.save(&path)?;
+                for root in added {
+                    println!("Added {}", root.display());
+                }
                 println!("Run `sniff` to pick a repository.");
                 Ok(())
             }
@@ -106,6 +111,7 @@ impl Cli {
                 config.save(&path)
             }
             Some(Command::Editor { command }) => {
+                editor::resolve(&command)?;
                 config.editor = command;
                 config.save(&path)
             }

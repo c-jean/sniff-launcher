@@ -229,7 +229,7 @@ impl App {
                 Some((rank, Match { index, hit }))
             })
             .collect();
-        // Names before branches. Stable: equal scores keep the most used first.
+        // Names before branches. Stable: equal scores keep the most recent first.
         scored.sort_by_key(|&(rank, _)| Reverse(rank));
         self.matches = scored.into_iter().map(|(_, found)| found).collect();
     }

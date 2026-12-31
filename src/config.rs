@@ -9,6 +9,8 @@ use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 
+use crate::folders;
+
 /// How the repository list is shown.
 #[derive(Debug, Clone, Copy, Default, PartialEq, ValueEnum, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -98,7 +100,8 @@ impl Config {
     pub fn add_root(&mut self, folder: &str) -> Result<PathBuf> {
         let root = absolute(folder)?;
         ensure!(root.is_dir(), "folder not found: {}", root.display());
-        if !self.roots.contains(&root) {
+        let added = folders::identity(&root);
+        if !self.roots.iter().any(|r| folders::identity(r) == added) {
             self.roots.push(root.clone());
         }
         Ok(root)
@@ -106,9 +109,9 @@ impl Config {
 
     /// Returns `false` if the folder was not configured.
     pub fn remove_root(&mut self, folder: &str) -> Result<bool> {
-        let root = absolute(folder)?;
+        let root = folders::identity(&absolute(folder)?);
         let before = self.roots.len();
-        self.roots.retain(|existing| *existing != root);
+        self.roots.retain(|r| folders::identity(r) != root);
         Ok(self.roots.len() != before)
     }
 }
@@ -177,6 +180,18 @@ mod tests {
             let config: Config = toml::from_str(&format!("theme = '{old}'")).unwrap();
             assert_eq!(config.theme, new);
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn case_does_not_make_a_different_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().to_str().unwrap();
+        let mut config = Config::default();
+        config.add_root(folder).unwrap();
+        config.add_root(&folder.to_uppercase()).unwrap();
+        assert_eq!(config.roots.len(), 1);
+        assert!(config.remove_root(&folder.to_uppercase()).unwrap());
     }
 
     #[test]
