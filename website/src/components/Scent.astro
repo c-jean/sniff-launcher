@@ -8,7 +8,7 @@
 </div>
 
 <script>
-	const canvas = document.querySelector('canvas')!;
+	const canvas = document.querySelector<HTMLCanvasElement>('.backdrop canvas')!;
 	const pen = canvas.getContext('2d')!;
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const small = window.matchMedia('(max-width: 699px)');

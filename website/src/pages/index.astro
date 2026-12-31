@@ -1,17 +1,25 @@
 ---
 import Coats from '../components/Coats.astro';
+import Field from '../components/Field.astro';
 import Footer from '../components/Footer.astro';
 import Hero from '../components/Hero.astro';
 import Install from '../components/Install.astro';
+import Nav from '../components/Nav.astro';
 import Palette from '../components/Palette.astro';
+import Trail from '../components/Trail.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout>
-	<Hero />
+	<Field />
+	<Nav />
 	<main id="main">
+		<Hero />
+		<Trail />
 		<Coats />
+		<Trail />
 		<Palette />
+		<Trail />
 		<Install />
 	</main>
 	<Footer />

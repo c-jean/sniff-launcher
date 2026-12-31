@@ -1,22 +1,47 @@
 ---
+// The page for an address that does not exist, over the same background as the landing page.
 import Hound from '../components/Hound.astro';
+import Scent from '../components/Scent.astro';
 import Layout from '../layouts/Layout.astro';
+import { repository } from '../lib/site';
 
 const home = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const sections = [
+	['Themes', `${home}#themes`],
+	['Commands', `${home}#commands`],
+	['Install', `${home}#install`],
+];
 ---
 
-<Layout hidden>
+<Layout hidden title="Page not found · sniff">
 	<main id="main">
-		<Hound />
-		<h1>I lost the scent.</h1>
-		<p>There is no page here.</p>
-		<a href={home}>Back to sniff</a>
+		<Scent />
+		<div class="hound-frame"><Hound /></div>
+		<p class="code">404</p>
+		<h1>Page not found</h1>
+		<p class="text">The page you are looking for does not exist or has moved.</p>
+		<div class="actions">
+			<a class="primary" href={home}>Back to home</a>
+			<a href={repository}>View on GitHub</a>
+		</div>
+		<nav aria-label="Sections">
+			{sections.map(([label, href]) => <a href={href}>{label}</a>)}
+		</nav>
 	</main>
 </Layout>
 
 <style>
-	main { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: calc(100dvh - 16px); padding: 24px; text-align: center; color: var(--accent); font-size: 24px; }
-	h1 { color: var(--text); font-size: 40px; letter-spacing: -0.04em; }
-	p { color: var(--muted); font-size: 18px; }
-	a { font-size: 16px; }
+	main { position: relative; isolation: isolate; overflow: clip; display: grid; justify-items: center; align-content: center; min-height: 100dvh; margin-top: -16px; padding: 48px 24px; text-align: center; }
+	.hound-frame { color: var(--accent); font-size: 22px; animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+	.code { margin-top: 24px; font: 800 clamp(96px, 20vw, 180px)/1 var(--sans); letter-spacing: -0.06em; background: linear-gradient(var(--text) 30%, color-mix(in srgb, var(--accent) 55%, transparent)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: rise 0.8s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+	h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.045em; text-shadow: 0 2px 30px #000; animation: rise 0.8s 0.16s cubic-bezier(0.16, 1, 0.3, 1) both; }
+	.text { max-width: 40ch; margin-top: 16px; color: #d0d0d4; text-shadow: 0 1px 12px #000; animation: rise 0.8s 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+	.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; animation: rise 0.8s 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+	.actions a { padding: 10px 22px; border: 1px solid var(--line); border-radius: 10px; background: rgb(14 15 18 / 0.72); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; transition: translate 0.2s, border-color 0.2s; }
+	.actions a:hover { translate: 0 -2px; border-color: var(--accent); }
+	.actions .primary { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+	nav { display: flex; gap: 28px; margin-top: 56px; font-size: 14px; }
+	nav a { padding-block: 4px; color: var(--muted); text-decoration: none; }
+	nav a:hover { color: var(--text); }
+	@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 </style>

@@ -24,6 +24,7 @@ export const manual: Entry[] = [
 		['sniff theme <name>', 'Choose the colors: bloodhound, midnight, moss or daylight.', 'sniff theme midnight'],
 		['sniff animation <on|off>', 'Keep the mascot still, or let it sniff.', 'sniff animation off'],
 		['sniff config', 'Show the current settings.', 'sniff config'],
+		['sniff init <shell>', 'Print the function your shell needs to change folders: powershell, bash or zsh.', 'sniff init powershell'],
 	].map(entry('Commands')),
 	...[
 		['↑ ↓', 'Move through the list. Ctrl+K and Ctrl+J work too, and so do Ctrl+P and Ctrl+N.'],

@@ -1,15 +1,17 @@
 ---
 import hero from '../assets/hero.png';
+import { repository } from '../lib/site';
 import '../styles/global.css';
 
 interface Props {
 	/** Pages that are not the landing page must not be indexed. */
 	hidden?: boolean;
+	/** The tab's title; the landing page's by default. */
+	title?: string;
 }
-const { hidden = false } = Astro.props;
+const { hidden = false, title = 'sniff: find your local Git repositories from the terminal' } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const title = 'sniff: find your local Git repositories from the terminal';
 const description = 'Find any local Git repository from your terminal and jump into it. A small, fast, open source launcher written in Rust.';
 const url = new URL(`${base}/`, Astro.site);
 const preview = new URL(hero.src, Astro.site);
@@ -23,7 +25,7 @@ const project = {
 	applicationCategory: 'DeveloperApplication',
 	operatingSystem: 'Windows, Linux, macOS',
 	license: 'https://opensource.org/license/mit',
-	codeRepository: 'https://github.com/c-jean/sniff-launcher',
+	codeRepository: repository,
 	offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 };
 // Only the built site: the dev server needs inline scripts of its own.
@@ -36,6 +38,7 @@ const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-
 		<meta charset="utf-8" />
 		{import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={policy} />}
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script is:inline src={`${base}/theme.js`}></script>
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
@@ -60,7 +63,9 @@ const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-
 	<body>
 		<a class="skip" href="#main">Skip to the content</a>
 		<slot />
+		<p class="sr-only" role="status" data-status></p>
 		<script>
+			const status = document.querySelector<HTMLElement>('[data-status]')!;
 			for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
 				button.addEventListener('click', async () => {
 					try {
@@ -69,7 +74,11 @@ const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-
 					} catch {
 						button.textContent = 'Select it';
 					}
-					setTimeout(() => (button.textContent = 'Copy'), 1500);
+					status.textContent = button.textContent;
+					setTimeout(() => {
+						button.textContent = 'Copy';
+						status.textContent = '';
+					}, 1500);
 				});
 			}
 

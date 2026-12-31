@@ -96,11 +96,12 @@ const first = manual[0];
 		palette.querySelector<HTMLElement>('.body')!.hidden = !shown.length;
 		palette.querySelector<HTMLElement>('.empty')!.hidden = shown.length > 0;
 		if (shown.length) pick(shown[0]);
+		else input.removeAttribute('aria-activedescendant');
 	}
 
 	input.addEventListener('input', filter);
 	input.addEventListener('keydown', (event) => {
-		if (event.key === 'Enter' && !example.hidden) return copy.click();
+		if (event.key === 'Enter' && shown.length && !example.hidden) return copy.click();
 		if (event.key === 'Escape') {
 			input.value = '';
 			return filter();

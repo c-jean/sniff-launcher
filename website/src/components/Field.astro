@@ -1,0 +1,98 @@
+---
+// A scent of terminal signs behind the page: it drifts, follows the pointer and ripples on a click.
+---
+
+<canvas class="scent-field" aria-hidden="true"></canvas>
+
+<script>
+	import { glyph, intensity, RIPPLE_LIFE, TRAIL_LIFE, type Mark } from '../lib/field';
+
+	const canvas = document.querySelector<HTMLCanvasElement>('.scent-field')!;
+	const pen = canvas.getContext('2d')!;
+	const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const small = window.matchMedia('(max-width: 699px)').matches;
+	const step = small ? 30 : 22;
+	const gap = small ? 66 : 33;
+
+	let trail: Mark[] = [];
+	let ripples: Mark[] = [];
+	let active = false;
+	let frame = 0;
+	let last = 0;
+
+	function resize() {
+		const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+		canvas.width = Math.round(window.innerWidth * ratio);
+		canvas.height = Math.round(window.innerHeight * ratio);
+		pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+		pen.font = `14px "JetBrains Mono Variable", monospace`;
+		pen.textAlign = 'center';
+	}
+
+	function draw(time: number) {
+		frame = !still && active ? requestAnimationFrame(draw) : 0;
+		if (frame && time - last < gap) return;
+		const passed = last ? Math.min(0.1, (time - last) / 1000) : 0;
+		last = time;
+
+		for (const mark of trail) mark.age += passed;
+		for (const mark of ripples) mark.age += passed;
+		trail = trail.filter((mark) => mark.age < TRAIL_LIFE);
+		ripples = ripples.filter((mark) => mark.age < RIPPLE_LIFE);
+
+		pen.clearRect(0, 0, window.innerWidth, window.innerHeight);
+		pen.fillStyle = getComputedStyle(canvas).getPropertyValue('--accent');
+		const marks = { trail, ripples };
+		// Scrolling stirs the plumes, as if walking through them.
+		const stirred = window.scrollY / 700;
+		for (let x = step / 2; x < window.innerWidth; x += step) {
+			for (let y = step / 2; y < window.innerHeight; y += step) {
+				const value = intensity(x, y, time / 1000 + stirred, marks);
+				const sign = glyph(value);
+				if (!sign) continue;
+				pen.globalAlpha = 0.2 + value * 0.7;
+				pen.fillText(sign, x, y);
+			}
+		}
+		pen.globalAlpha = 1;
+	}
+
+	function wake() {
+		if (!frame && active) frame = requestAnimationFrame(draw);
+	}
+
+	resize();
+	// Nothing is painted while only the hero, with its own field, is on screen.
+	const seen = new Set<Element>();
+	const watcher = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target);
+			active = seen.size > 0;
+			canvas.classList.toggle('on', active);
+			last = 0;
+			wake();
+		},
+		{ rootMargin: '0px 0px -35% 0px' },
+	);
+	for (const part of document.querySelectorAll('main, footer')) watcher.observe(part);
+
+	window.addEventListener('resize', () => {
+		resize();
+		wake();
+	});
+	if (!still) {
+		window.addEventListener('pointermove', (event) => {
+			if (active) trail.push({ x: event.clientX, y: event.clientY, age: 0 });
+			if (trail.length > 24) trail.shift();
+		});
+		window.addEventListener('pointerdown', (event) => {
+			if (active) ripples.push({ x: event.clientX, y: event.clientY, age: 0 });
+		});
+	}
+	new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-coat'] });
+</script>
+
+<style>
+	.scent-field { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+	.scent-field.on { opacity: 0.85; }
+</style>

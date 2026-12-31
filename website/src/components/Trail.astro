@@ -1,0 +1,22 @@
+---
+// Paw prints from one section to the next, set down one by one as the page scrolls.
+// Drawn in the same line weight as the rest of the icons.
+import paw from '@phosphor-icons/core/assets/regular/paw-print.svg?raw';
+
+const steps = Array.from({ length: 5 }, (_, index) => index);
+---
+
+<div class="trail" aria-hidden="true">
+	{steps.map((index) => <span style={`--i: ${index}; --side: ${index % 2 ? 1 : -1}; --fade: ${0.25 + index * 0.18}`} set:html={paw} />)}
+</div>
+
+<style>
+	.trail { display: grid; justify-items: center; gap: 2px; margin-top: 96px; }
+	span { display: block; width: 30px; height: 30px; color: var(--accent); opacity: var(--fade); transform: translateX(calc(var(--side) * 13px)) rotate(calc(180deg - var(--side) * 12deg)); }
+	span :global(svg) { display: block; width: 100%; height: 100%; }
+	@supports (animation-timeline: view()) {
+		span { animation: step linear both; animation-timeline: view(); animation-range: entry calc(var(--i) * 40%) entry calc(var(--i) * 40% + 80%); }
+		@keyframes step { from { opacity: 0; scale: 1.8; } }
+	}
+	@media (max-width: 700px) { .trail { margin-top: 56px; } }
+</style>

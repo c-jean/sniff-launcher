@@ -10,7 +10,7 @@ You need Node 24 and pnpm 11.
 ```sh
 pnpm install
 pnpm dev      # http://localhost:4321/sniff-launcher/
-pnpm test     # the demo orders results like the app, and the manual search
+pnpm test     # demo order, manual search, background and saved theme
 pnpm check    # types
 pnpm build    # into dist/
 ```
@@ -21,9 +21,9 @@ pnpm build    # into dist/
 | --- | --- |
 | `src/pages` | The landing page and the 404 page |
 | `src/components` | One component per part of the page |
-| `src/lib` | The demo's repositories and search, and the manual |
-| `src/styles/global.css` | Colors, type, and the shared window and dock |
-| `public` | Favicon, touch icon and sitemap |
+| `src/lib` | The demo's repositories and search, the manual and the background |
+| `src/styles` | `global.css`: colors, type, frame and dock. `stage.css`: the window of sniff |
+| `public` | Favicon, touch icon, sitemap and `theme.js`, which restores the chosen theme |
 
 ## Keeping it true to the app
 

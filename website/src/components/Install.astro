@@ -1,8 +1,10 @@
 ---
-// Installing, shown as a screen of sniff itself: the hound speaks and each step is a row of its list.
+// Installing, inside a window of sniff: three numbered steps, each with what to do and the line for it.
+import { repository } from '../lib/site';
 import Hound from './Hound.astro';
+import '../styles/stage.css';
 
-const build = 'cargo install --git https://github.com/c-jean/sniff-launcher';
+const build = `cargo install --git ${repository}`;
 const shells = [
 	['PowerShell', '$PROFILE', 'sniff init powershell | Out-String | Invoke-Expression'],
 	['Bash', '~/.bashrc', 'eval "$(sniff init bash)"'],
@@ -22,21 +24,20 @@ const shells = [
 				<div>
 					<b>sniff:</b>
 					<p>Woof! Three steps and I can fetch your repos.</p>
-					<p class="tip">Copy each line into your terminal.</p>
 				</div>
 			</div>
 			<ol>
 				<li>
-					<h3>1 Build it</h3>
-					<p>Needs Git and a recent stable <a href="https://rustup.rs">Rust toolchain</a>.</p>
+					<h3><span>1</span> Install</h3>
+					<p>Run this in your terminal. You need Git and a recent stable <a href="https://rustup.rs">Rust toolchain</a>.</p>
 					<div class="line">
 						<code>{build}</code>
 						<button type="button" data-copy={build} aria-label={`Copy: ${build}`}>Copy</button>
 					</div>
 				</li>
 				<li data-shells>
-					<h3>2 Connect your shell</h3>
-					<p>This line lets sniff change your folder. Add it, then open a new terminal.</p>
+					<h3><span>2</span> Connect your shell</h3>
+					<p>This lets sniff move your terminal into a folder. Pick your shell:</p>
 					<div class="tabs" role="group" aria-label="Shell" hidden>
 						{shells.map(([shell], index) => (
 							<button type="button" data-shell={shell} aria-pressed={index === 0 ? 'true' : 'false'}>{shell}</button>
@@ -44,8 +45,8 @@ const shells = [
 					</div>
 					{shells.map(([shell, file, line]) => (
 						<div data-line={shell}>
-							<p class="file"># {shell}, in {file}</p>
-							<div class="line">
+							<p>Paste this line into the file <b>{file}</b>, save it and open a new terminal.</p>
+							<div class="line paste">
 								<code>{line}</code>
 								<button type="button" data-copy={line} aria-label={`Copy: ${line}`}>Copy</button>
 							</div>
@@ -53,13 +54,12 @@ const shells = [
 					))}
 				</li>
 				<li>
-					<h3>3 Run sniff</h3>
-					<p>The first time, it asks where you keep your projects.</p>
+					<h3><span>3</span> Start sniffing</h3>
+					<p>Run this. The first time, sniff asks where you keep your projects.</p>
 					<div class="line">
 						<code>sniff</code>
 						<button type="button" data-copy="sniff" aria-label="Copy: sniff">Copy</button>
 					</div>
-					<p class="reply">Woof! Where do you keep your projects?</p>
 				</li>
 			</ol>
 		</div>
@@ -81,30 +81,27 @@ const shells = [
 </script>
 
 <style>
-	/* The window, the hound and its bar come from the demo's styles, so both always match. */
+	/* The window, the hound and its bar come from styles/stage.css, so it matches the demo. */
 	.screen { padding-bottom: 24px; }
-	ol { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
+	ol { display: grid; gap: 28px; margin: 0; padding: 0 12px; list-style: none; }
 	.setup li { cursor: auto; }
-	/* A step title is a row of the list, and the one in use is selected like a repository. */
-	h3 { padding: 2px 12px; border-radius: 4px; font: 700 1em/1.9 var(--mono); letter-spacing: 0; }
-	li:hover h3, li:focus-within h3, ol:not(:has(li:hover, li:focus-within)) li:first-child h3 { background: var(--t-accent); color: var(--t-on); }
-	.stage p { margin: 6px 12px 0; color: var(--t-muted); }
-	.stage .speaker p { margin: 0; }
+	/* Nothing here is selectable: a number marks the order, and only the buttons react. */
+	h3 { display: flex; align-items: center; gap: 1.5ch; font: 700 1.15em/1.7 var(--mono); letter-spacing: 0; }
+	h3 span { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 6px; background: var(--t-accent); color: var(--t-on); font-size: 0.85em; }
+	.stage p { margin: 8px 0 0; color: var(--t-muted); }
+	.stage .speaker p { margin: 0; color: var(--t-text); }
 	a { color: var(--t-accent); }
-	.line { display: flex; align-items: baseline; gap: 2ch; margin-top: 6px; padding: 0 12px; }
+	p b { color: var(--t-text); }
+	.line { display: flex; align-items: center; gap: 2ch; margin-top: 10px; padding: 10px 10px 10px 16px; border: 1px solid color-mix(in srgb, var(--t-muted) 30%, transparent); border-radius: 10px; background: rgb(0 0 0 / 0.22); }
+	.setup[data-coat='daylight'] .line { background: rgb(0 0 0 / 0.04); }
 	code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 1em/1.7 var(--mono); }
-	code::before { content: '$ '; color: var(--t-accent); }
-	.line button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--t-accent); font: 700 1em var(--mono); }
-	.line button:hover { text-decoration: underline; }
-	.tabs { display: flex; gap: 2ch; margin: 8px 12px 0; }
+	/* The prompt sign only goes before what is run, not before what is pasted into a file. */
+	.line:not(.paste) code::before { content: '$ '; color: var(--t-accent); }
+	.line button { min-height: 28px; padding: 2px 14px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--t-accent) 18%, transparent); color: var(--t-accent); font: 700 0.9em var(--mono); }
+	.line button:hover { background: var(--t-accent); color: var(--t-on); }
+	.tabs { display: flex; gap: 6px; margin-top: 10px; }
 	.tabs[hidden] { display: none; }
-	.tabs button { min-height: 24px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--t-muted); font: inherit; }
-	.tabs button[aria-pressed='true'] { border-bottom-color: var(--t-accent); color: var(--t-text); }
-	.stage .reply { color: var(--t-text); font-weight: 600; }
-	.setup:hover :global([data-part='nose']) { display: inline-flex; animation: sniffing 0.24s steps(2) 4; }
-	/* The steps print one after another as the window arrives. */
-	@supports (animation-timeline: view()) {
-		li { animation: print linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-		@keyframes print { from { opacity: 0; translate: -12px 0; } }
-	}
+	.tabs button { min-height: 28px; padding: 2px 12px; border: 1px solid color-mix(in srgb, var(--t-muted) 30%, transparent); border-radius: 7px; background: none; color: var(--t-muted); font: inherit; }
+	.tabs button[aria-pressed='true'] { border-color: var(--t-accent); color: var(--t-accent); }
+	@media (max-width: 700px) { ol { padding: 0; } }
 </style>

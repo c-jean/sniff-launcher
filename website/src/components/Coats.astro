@@ -2,6 +2,7 @@
 // The four themes, shown the way the hero shows the app: one window and a dock under it.
 import { repositories } from '../lib/repositories';
 import Hound from './Hound.astro';
+import '../styles/stage.css';
 
 const coats = [
 	['bloodhound', '#e7b45a', 'The default. Warm tan on any dark terminal.'],
@@ -51,12 +52,28 @@ const coats = [
 </section>
 
 <script>
-	// The demo's script repaints; this one only changes the sentence below.
+	/** Dresses the page and every window on it in the same coat. */
+	function wear(coat: string) {
+		document.documentElement.dataset.coat = coat;
+		for (const screen of document.querySelectorAll<HTMLElement>('.stage')) screen.dataset.coat = coat;
+		for (const button of document.querySelectorAll<HTMLElement>('[data-pick]')) button.setAttribute('aria-pressed', String(button.dataset.pick === coat));
+		for (const caption of document.querySelectorAll<HTMLElement>('[data-coat-caption]')) caption.hidden = caption.dataset.coatCaption !== coat;
+	}
+
 	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
 		button.addEventListener('click', () => {
-			for (const caption of document.querySelectorAll<HTMLElement>('[data-coat-caption]')) caption.hidden = caption.dataset.coatCaption !== button.dataset.pick;
+			const coat = button.dataset.pick!;
+			wear(coat);
+			// Remembered for the next visit and the other pages: public/theme.js reads it.
+			try {
+				localStorage.setItem('coat', coat);
+			} catch {
+				// Storage is blocked: the choice lasts as long as this page.
+			}
 		});
 	}
+	// The coat chosen before, already on the page, still has to reach the windows.
+	wear(document.documentElement.dataset.coat ?? 'bloodhound');
 </script>
 
 <style>
