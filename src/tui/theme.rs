@@ -1,5 +1,5 @@
-//! Color themes. The background is always the terminal's own; themes are meant
-//! for dark ones.
+//! Color themes. The background is always the terminal's own: `Daylight` is for
+//! light ones and the rest for dark ones.
 
 use ratatui::{
     crossterm::style::{Color as AnsiColor, Stylize as _},
@@ -73,12 +73,25 @@ const MOSS: Theme = Theme {
     success: hex(0x8FB8A0),
 };
 
+/// The Bloodhound colors, darkened for a light background.
+const DAYLIGHT: Theme = Theme {
+    accent: hex(0x7A4B00),
+    secondary: hex(0xA4551C),
+    tertiary: hex(0xC08A63),
+    selected: highlight(hex(0xFFF8EC), hex(0x7A4B00)),
+    text: hex(0x2B2620),
+    muted: hex(0x66615A),
+    warning: hex(0x7A4B00),
+    success: hex(0x3D6B45),
+};
+
 impl Theme {
     pub fn new(name: ThemeName) -> Self {
         match name {
             ThemeName::Bloodhound => BLOODHOUND,
             ThemeName::Midnight => MIDNIGHT,
             ThemeName::Moss => MOSS,
+            ThemeName::Daylight => DAYLIGHT,
         }
     }
 
@@ -124,9 +137,14 @@ mod tests {
 
     /// WCAG asks for 4.5 to 1 for normal text.
     #[test]
-    fn every_text_color_is_readable_on_a_dark_background() {
-        let background = hex(0x1C1E25);
-        for theme in [BLOODHOUND, MIDNIGHT, MOSS] {
+    fn every_text_color_is_readable_on_its_background() {
+        let (dark, light) = (hex(0x1C1E25), hex(0xF3F3F3));
+        for (theme, background) in [
+            (BLOODHOUND, dark),
+            (MIDNIGHT, dark),
+            (MOSS, dark),
+            (DAYLIGHT, light),
+        ] {
             let colors = [
                 theme.accent,
                 theme.secondary,

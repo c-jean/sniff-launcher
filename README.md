@@ -19,7 +19,7 @@ shell already inside its folder. A friendly bloodhound does the tracking.
   last time you opened it with `sniff`.
 - **Opens in your editor** and moves your terminal to the repository.
 - **Inline or full screen**, with keyboard and mouse support.
-- **Three color themes** designed for dark terminals.
+- **Color themes** for dark and light terminals.
 - **Jump without the list:** `sniff api` goes straight there when only one
   repository fits.
 
@@ -111,15 +111,15 @@ saves and <kbd>Esc</kbd> cancels.
 | `sniff remove <folder>` | Stop searching in a folder |
 | `sniff editor <command>` | Set the editor, for example `cursor` or `"code -n"` |
 | `sniff layout inline\|fullscreen` | Choose how the list is shown |
-| `sniff theme bloodhound\|midnight\|moss` | Choose the colors |
+| `sniff theme bloodhound\|midnight\|moss\|daylight` | Choose the colors |
 | `sniff animation on\|off` | Turn the mascot's animation on or off |
 | `sniff config` | Show the current configuration |
 | `sniff init powershell\|bash\|zsh` | Print the shell function |
 
 ## Themes
 
-`bloodhound` (default), `midnight` and `moss`. The background is always your
-terminal's own.
+`bloodhound` (default), `midnight` and `moss` are for dark terminals, and
+`daylight` is for light ones. The background is always your terminal's own.
 
 ```sh
 sniff theme midnight
@@ -127,6 +127,10 @@ sniff theme midnight
 
 <p align="center">
   <img src="docs/images/themes.png" alt="The Bloodhound, Midnight and Moss themes" width="890">
+</p>
+
+<p align="center">
+  <img src="docs/images/daylight.png" alt="The Daylight theme on a light terminal" width="890">
 </p>
 
 ## Configuration
@@ -144,7 +148,7 @@ roots = ["C:\\dev\\work", "C:\\dev\\personal"]
 editor = "code"
 layout = "inline"        # or "fullscreen"
 animation = true
-theme = "bloodhound"     # or "midnight", "moss"
+theme = "bloodhound"     # or "midnight", "moss", "daylight"
 ```
 
 Set the `SNIFF_CONFIG` environment variable to use a different file.

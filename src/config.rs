@@ -39,6 +39,8 @@ pub enum ThemeName {
     #[value(alias = "droopy")]
     #[serde(alias = "droopy")]
     Moss,
+    /// Dark leather, for light terminals
+    Daylight,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
